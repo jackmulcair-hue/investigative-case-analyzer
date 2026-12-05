@@ -9,6 +9,9 @@ const state = {
   analysis: null,
 };
 
+// Transient UI state for the challenge view (never persisted).
+let gameUi = { result: null };
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 
 // ─── Entity field configs ───
@@ -112,6 +115,7 @@ function app() {
             ${nav('workspace', 'Workspace', '🔗')}
             ${nav('analysis', 'Analysis', '🧩')}
             ${nav('questions', 'Questions', '❓')}
+            ${nav('challenges', 'Challenges', '🎯')}
             ${nav('history', 'History', '📜')}
             ${nav('report', 'Report', '📄')}
           </nav>
@@ -155,6 +159,7 @@ function backToList() {
   state.currentId = null;
   state.current = null;
   state.analysis = null;
+  gameUi.result = null;
   app();
 }
 
@@ -167,6 +172,7 @@ function renderView() {
   if (state.view === 'workspace') return workspaceView();
   if (state.view === 'analysis') return analysisView();
   if (state.view === 'questions') return questionsView();
+  if (state.view === 'challenges') return challengesView();
   if (state.view === 'history') return historyView();
   if (state.view === 'report') return reportView();
   return overviewView();
@@ -339,6 +345,28 @@ function createNewInvestigation() {
 function openInvestigation(id) {
   state.currentId = id;
   state.view = 'overview';
+  gameUi.result = null;
+  app();
+}
+
+// ─── Challenges ───
+function answerChallenge(id, selectedIndex) {
+  if (!state.current) return;
+  const challenges = ClarityGame.generateChallenges(state.current, state.analysis, state.mode);
+  const challenge = challenges.find((c) => c.id === id);
+  if (!challenge) return;
+  const result = ClarityGame.answer(state.current.id, challenge, selectedIndex, challenges.length);
+  const { progress, ...viewResult } = result;
+  gameUi.result = { challengeId: id, ...viewResult };
+  if (!result.already) {
+    ClarityStorage.logHistory(state.current, 'trained', `Challenge ${result.correct ? 'passed' : 'missed'}: ${challenge.key}`);
+    ClarityStorage.saveInvestigation(state.current);
+  }
+  app();
+}
+
+function nextChallenge() {
+  gameUi.result = null;
   app();
 }
 

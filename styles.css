@@ -375,3 +375,57 @@ html.offline .pwa-status { color: var(--danger); font-weight: 600; }
   .main-content { padding: 0; }
   .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
 }
+
+/* ─── Challenges & progress ─── */
+.progress-card { border-left: 4px solid var(--accent); }
+.progress-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.progress-top .kicker { display: block; font-family: var(--type); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+.progress-top h3 { margin: 4px 0 0; font-family: var(--serif); font-size: 24px; }
+.progress-xp { font-family: var(--type); font-size: 20px; color: var(--accent); white-space: nowrap; }
+.progress-bar { height: 10px; background: var(--inset); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; margin: 12px 0 6px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-light), var(--accent)); transition: width 0.4s ease; }
+.progress-hint { font-size: 12px; color: var(--muted); margin: 0; }
+.progress-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; text-align: center; }
+.progress-stats div { background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 10px 6px; }
+.progress-stats strong { display: block; font-family: var(--serif); font-size: 20px; color: var(--accent); }
+.progress-stats span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+
+.challenge-card { border-left: 4px solid var(--accent); }
+.challenge-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.challenge-meta .kicker { font-family: var(--type); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
+.challenge-prompt { font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.45; margin: 0 0 16px; }
+.challenge-options { display: grid; gap: 10px; }
+.challenge-option { text-align: left; padding: 13px 15px; background: var(--inset); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 14px; line-height: 1.45; cursor: pointer; transition: all 0.18s ease; }
+.challenge-option:hover:not(:disabled) { border-color: var(--accent); background: var(--card-2); transform: translateX(2px); }
+.challenge-option:disabled { cursor: default; opacity: 0.75; }
+.challenge-option.correct { border-color: var(--success); background: rgba(95, 138, 90, 0.16); opacity: 1; font-weight: 600; }
+.challenge-option.wrong { border-color: var(--danger); background: rgba(168, 66, 59, 0.14); opacity: 1; }
+.challenge-hint { font-size: 12px; color: var(--muted); margin: 12px 0 0; font-style: italic; }
+.challenge-feedback { margin-top: 16px; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--inset); }
+.challenge-feedback.good { border-color: var(--success); }
+.challenge-feedback.bad { border-color: var(--danger); }
+.challenge-feedback strong { display: inline-block; margin-right: 8px; }
+.challenge-feedback p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; }
+.xp-award { color: var(--success); font-family: var(--type); font-size: 13px; font-weight: 600; }
+.badge-unlock { color: var(--accent); font-weight: 600; }
+.challenge-card > .btn { margin-top: 14px; }
+
+.skill-list { display: grid; gap: 12px; }
+.skill-row-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.skill-row-head span:last-child { color: var(--muted); font-family: var(--type); font-size: 12px; }
+.skill-bar { height: 8px; background: var(--inset); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.skill-fill { height: 100%; background: linear-gradient(90deg, var(--accent-light), var(--accent)); }
+
+.badge-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.badge-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; opacity: 0.55; }
+.badge-item.earned { opacity: 1; border-style: solid; border-color: var(--accent); background: var(--inset); }
+.badge-icon { font-size: 20px; line-height: 1; }
+.badge-item strong { display: block; font-size: 13px; }
+.badge-item p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.completion-card { border-left-color: var(--success); }
+
+@media (max-width: 640px) {
+  .progress-stats { grid-template-columns: repeat(2, 1fr); }
+  .badge-grid { grid-template-columns: 1fr; }
+  .challenge-prompt { font-size: 17px; }
+}

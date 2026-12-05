@@ -304,6 +304,143 @@ function questionsView() {
   `;
 }
 
+// ─── Challenges (game layer) ───
+function challengesView() {
+  const inv = state.current;
+  const kid = state.mode === 'kids';
+  const challenges = ClarityGame.generateChallenges(inv, state.analysis, state.mode);
+  const progress = ClarityGame.load();
+  const level = ClarityGame.levelProgress(progress.xp);
+  const stats = ClarityGame.caseStats(progress, inv.id, challenges.length);
+  const rec = progress.cases[inv.id] || { answered: {} };
+  const answered = rec.answered || {};
+  // Keep the just-answered challenge on screen so its feedback is visible.
+  const reviewed = gameUi.result ? challenges.find((c) => c.id === gameUi.result.challengeId) : null;
+  const current = reviewed || challenges.find((c) => !answered[c.id]);
+  const result = reviewed ? gameUi.result : null;
+
+  return `
+    ${heading(
+      kid ? '🎯 Mystery Training' : '🎯 Challenges',
+      kid ? 'Practise your detective thinking' : 'Sharpen the reasoning engine',
+      'Short exercises generated from this case. Every answer trains a skill.'
+    )}
+    ${progressPanel(progress, level, stats, kid)}
+    ${current
+      ? challengeCard(current, challenges.indexOf(current) + 1, challenges.length, result, kid)
+      : completionCard(stats, kid)}
+    ${skillPanel(progress)}
+    ${badgePanel(progress, kid)}
+  `;
+}
+
+function progressPanel(progress, level, stats, kid) {
+  return `
+    <div class="card progress-card">
+      <div class="progress-top">
+        <div>
+          <span class="kicker">Rank ${level.level}</span>
+          <h3>${esc(level.rank)}</h3>
+        </div>
+        <div class="progress-xp">${progress.xp} XP</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${level.pct}%"></div></div>
+      <p class="progress-hint">${level.next ? `${level.needed - level.current} XP to ${esc(level.next)}` : 'Highest rank reached — keep the streak alive.'}</p>
+      <div class="progress-stats">
+        <div><strong>${progress.streak}</strong><span>${kid ? 'Streak' : 'Current streak'}</span></div>
+        <div><strong>${progress.bestStreak}</strong><span>Best streak</span></div>
+        <div><strong>${stats.answered}/${stats.total}</strong><span>This case</span></div>
+        <div><strong>${stats.accuracy}%</strong><span>Accuracy</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function challengeCard(challenge, index, total, result, kid) {
+  const locked = !!result;
+  return `
+    <div class="card challenge-card">
+      <div class="challenge-meta">
+        <span class="kicker">Challenge ${index} of ${total}</span>
+        <span class="chip">${esc(ClarityGame.SKILLS[challenge.skill] || challenge.skill)}</span>
+      </div>
+      <p class="challenge-prompt">${esc(challenge.prompt)}</p>
+      <div class="challenge-options">
+        ${challenge.options.map((option, i) => {
+          let cls = 'challenge-option';
+          if (locked) {
+            if (i === challenge.answerIndex) cls += ' correct';
+            else if (i === result.selected) cls += ' wrong';
+          }
+          return `<button class="${cls}" ${locked ? 'disabled' : ''} onclick="answerChallenge('${challenge.id}', ${i})">${esc(option)}</button>`;
+        }).join('')}
+      </div>
+      ${locked ? `
+        <div class="challenge-feedback ${result.correct ? 'good' : 'bad'}">
+          <strong>${result.correct ? '✓ Correct' : '✗ Not quite'}</strong>
+          ${result.correct ? `<span class="xp-award">+${result.xpAwarded} XP</span>` : ''}
+          <p>${esc(challenge.explanation)}</p>
+          ${result.newBadges && result.newBadges.length ? `<p class="badge-unlock">🏅 Badge unlocked: ${result.newBadges.map((b) => esc(b.label)).join(', ')}</p>` : ''}
+          ${result.levelUp ? '<p class="badge-unlock">⬆ New rank reached!</p>' : ''}
+        </div>
+        <button class="btn primary" onclick="nextChallenge()">Next Challenge →</button>
+      ` : `
+        <p class="challenge-hint">${kid ? 'Pick the answer you can best explain.' : 'Choose the best answer. Reasoning beats confidence.'}</p>
+      `}
+    </div>
+  `;
+}
+
+function completionCard(stats, kid) {
+  return `
+    <div class="card challenge-card completion-card">
+      <h3>${kid ? '🎉 Case training complete' : '✓ Case training complete'}</h3>
+      <p>You answered <strong>${stats.correct} of ${stats.total}</strong> challenges correctly${stats.total ? ` (${stats.accuracy}%)` : ''}.</p>
+      <p class="progress-hint">Challenges regenerate as the case changes — new evidence brings new exercises.</p>
+      <button class="btn" onclick="go('analysis')">Review the analysis →</button>
+    </div>
+  `;
+}
+
+function skillPanel(progress) {
+  return `
+    <div class="card">
+      <h3>Skill mastery</h3>
+      <div class="skill-list">
+        ${Object.entries(ClarityGame.SKILLS).map(([key, label]) => {
+          const skill = progress.skills[key] || { answered: 0, correct: 0 };
+          const pct = skill.answered ? Math.round((skill.correct / skill.answered) * 100) : 0;
+          return `
+            <div class="skill-row">
+              <div class="skill-row-head"><span>${esc(label)}</span><span>${skill.answered ? pct + '%' : '—'}</span></div>
+              <div class="skill-bar"><div class="skill-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function badgePanel(progress, kid) {
+  return `
+    <div class="card">
+      <h3>${kid ? 'Badges' : 'Badges earned'} <span class="count">(${progress.badges.length}/${ClarityGame.BADGES.length})</span></h3>
+      <div class="badge-grid">
+        ${ClarityGame.BADGES.map((badge) => {
+          const earned = progress.badges.includes(badge.id);
+          return `
+            <div class="badge-item ${earned ? 'earned' : ''}">
+              <span class="badge-icon">${earned ? '🏅' : '○'}</span>
+              <div><strong>${esc(badge.label)}</strong><p>${esc(badge.hint)}</p></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
 // ─── History ───
 function historyView() {
   const history = (state.current.history || []).slice().reverse();
