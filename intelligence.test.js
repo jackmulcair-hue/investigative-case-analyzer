@@ -149,3 +149,24 @@ test('kids mode disclaimer is gentle', () => {
   const result = intel.analyze({}, 'kids');
   assert.match(result.disclaimer, /wrong|kindly/i);
 });
+
+test('saveProgress/loadProgress persist rank, XP and badges in localStorage', () => {
+  const store = {};
+  global.localStorage = {
+    getItem: (key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
+    setItem: (key, value) => { store[key] = String(value); },
+    removeItem: (key) => { delete store[key]; },
+  };
+  try {
+    intel.saveProgress({ xp: 120, level: 2, badges: ['first-answer'], totalCorrect: 6 });
+    assert.ok(store[intel.PROGRESS_KEY]);
+    const loaded = intel.loadProgress();
+    assert.equal(loaded.xp, 120);
+    assert.equal(loaded.level, 2);
+    assert.deepEqual(loaded.badges, ['first-answer']);
+    intel.resetProgress();
+    assert.equal(intel.loadProgress(), null);
+  } finally {
+    delete global.localStorage;
+  }
+});

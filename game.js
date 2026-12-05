@@ -5,8 +5,6 @@
 (function (global) {
   const intel = global.ClarityIntelligence || (typeof require === 'function' ? require('./intelligence.js') : null);
 
-  const PROGRESS_KEY = 'clarity-progress';
-
   const RANKS = [
     { level: 1, name: 'Observer', xp: 0 },
     { level: 2, name: 'Questioner', xp: 100 },
@@ -33,9 +31,6 @@
     { id: 'case-clear', label: 'Case Clearer', hint: 'Complete every challenge in a case', test: (p) => p.casesCleared >= 1 },
     { id: 'field-analyst', label: 'Field Analyst', hint: 'Reach rank 3', test: (p) => p.level >= 3 },
   ];
-
-  // In-memory fallback so the engine is testable outside a browser.
-  let memory = null;
 
   function blank() {
     return {
@@ -76,38 +71,20 @@
     return p;
   }
 
+  // Persistence is owned by the intelligence layer, so rank, XP and badges
+  // are written to localStorage alongside the investigation records.
   function load() {
-    let raw = null;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const stored = localStorage.getItem(PROGRESS_KEY);
-        if (stored) raw = JSON.parse(stored);
-      }
-    } catch (e) {
-      console.warn('Clarity: failed to load game progress', e);
-    }
-    if (!raw && memory) raw = JSON.parse(JSON.stringify(memory));
-    return normalize(raw);
+    return normalize(intel.loadProgress());
   }
 
   function save(progress) {
     const p = normalize(progress);
-    memory = JSON.parse(JSON.stringify(p));
-    try {
-      if (typeof localStorage !== 'undefined') localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
-    } catch (e) {
-      console.warn('Clarity: failed to save game progress', e);
-    }
+    intel.saveProgress(p);
     return p;
   }
 
   function reset() {
-    memory = blank();
-    try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(PROGRESS_KEY);
-    } catch (e) {
-      console.warn('Clarity: failed to reset game progress', e);
-    }
+    intel.resetProgress();
   }
 
   function rankFor(xp) {

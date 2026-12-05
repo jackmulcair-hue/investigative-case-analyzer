@@ -126,3 +126,28 @@ test('completing every challenge clears the case', () => {
   assert.equal(last.cleared, true);
   assert.ok(last.progress.badges.includes('case-clear'));
 });
+
+test('detective progress is saved beside investigative findings', () => {
+  const store = {};
+  global.localStorage = {
+    getItem: (key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
+    setItem: (key, value) => { store[key] = String(value); },
+    removeItem: (key) => { delete store[key]; },
+  };
+  try {
+    const storage = require('./storage.js');
+    const inv = storage.createInvestigation('Persistence check', 'Other');
+    game.reset();
+    const challenge = challenges[0];
+    game.answer(inv.id, challenge, challenge.answerIndex, challenges.length);
+
+    assert.ok(store['clarity-investigations'], 'findings are stored');
+    const saved = JSON.parse(store['clarity-progress']);
+    assert.ok(saved.xp > 0);
+    assert.equal(saved.level, 1);
+    assert.ok(saved.badges.includes('first-answer'));
+    assert.equal(intel.loadProgress().xp, saved.xp);
+  } finally {
+    delete global.localStorage;
+  }
+});

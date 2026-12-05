@@ -727,6 +727,57 @@
     };
   }
 
+  // ─── Progress persistence (detective rank, XP, badges) ───
+  // Lives in localStorage next to the investigation records, so progress
+  // survives reloads without being overwritten when a case is saved.
+  const PROGRESS_KEY = 'clarity-progress';
+  let progressMemory = null;
+
+  function clone(value) {
+    return value == null ? null : JSON.parse(JSON.stringify(value));
+  }
+
+  function hasStorage() {
+    return typeof localStorage !== 'undefined' && localStorage;
+  }
+
+  function loadProgress() {
+    if (hasStorage()) {
+      try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        console.warn('Clarity: failed to load progress', e);
+        return null;
+      }
+    }
+    return progressMemory ? clone(progressMemory) : null;
+  }
+
+  function saveProgress(progress) {
+    if (!progress || typeof progress !== 'object') return null;
+    progressMemory = clone(progress);
+    if (hasStorage()) {
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      } catch (e) {
+        console.warn('Clarity: failed to save progress', e);
+      }
+    }
+    return clone(progress);
+  }
+
+  function resetProgress() {
+    progressMemory = null;
+    if (hasStorage()) {
+      try {
+        localStorage.removeItem(PROGRESS_KEY);
+      } catch (e) {
+        console.warn('Clarity: failed to reset progress', e);
+      }
+    }
+  }
+
   const api = {
     analyze,
     classifyInformation,
@@ -740,6 +791,10 @@
     evidenceQuality,
     keywords,
     overlap,
+    PROGRESS_KEY,
+    loadProgress,
+    saveProgress,
+    resetProgress,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
